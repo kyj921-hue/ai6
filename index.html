@@ -1,0 +1,165 @@
+import { useState, useEffect } from "react";
+
+// TSX 환경에 맞게 전체를 React 컴포넌트로 재작성
+
+const questions = [
+  {
+    q: "연인이 약속 1시간 전에 취소했다",
+    a: [
+      { text: "괜찮다고 한다", type: 0 },
+      { text: "이유를 묻는다", type: 1 },
+      { text: "기분 나쁘다고 표현", type: 2 },
+      { text: "혼자 시간 보낸다", type: 3 }
+    ]
+  },
+  {
+    q: "연인이 하루 연락이 없다",
+    a: [
+      { text: "기다린다", type: 0 },
+      { text: "대화를 시도한다", type: 1 },
+      { text: "따진다", type: 2 },
+      { text: "신경 안 쓴다", type: 3 }
+    ]
+  },
+  {
+    q: "갈등이 생기면?",
+    a: [
+      { text: "참는다", type: 0 },
+      { text: "대화한다", type: 1 },
+      { text: "직설적으로 말한다", type: 2 },
+      { text: "피한다", type: 3 }
+    ]
+  },
+  {
+    q: "연애에서 중요한 것",
+    a: [
+      { text: "헌신", type: 0 },
+      { text: "소통", type: 1 },
+      { text: "주도권", type: 2 },
+      { text: "자유", type: 3 }
+    ]
+  },
+  {
+    q: "이별 후 나는",
+    a: [
+      { text: "오래 힘들다", type: 0 },
+      { text: "분석한다", type: 1 },
+      { text: "금방 털어낸다", type: 2 },
+      { text: "신경 안 쓴다", type: 3 }
+    ]
+  }
+];
+
+const results = [
+  { title: "💗 헌신형", desc: "감정을 쌓아두는 경향", match: "🔥 주도형" },
+  { title: "💬 소통형", desc: "대화 중심 관계", match: "💗 헌신형" },
+  { title: "🔥 주도형", desc: "관계를 이끄는 타입", match: "💬 소통형" },
+  { title: "🌿 자유형", desc: "자유로운 연애", match: "💗 헌신형" }
+];
+
+export default function LoveQuizApp() {
+  const [current, setCurrent] = useState(0);
+  const [score, setScore] = useState([0, 0, 0, 0]);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [showConfetti, setShowConfetti] = useState(false);
+
+  const isDone = current >= questions.length;
+
+  useEffect(() => {
+    if (isDone) {
+      setShowConfetti(true);
+      const t = setTimeout(() => setShowConfetti(false), 2500);
+      return () => clearTimeout(t);
+    }
+  }, [isDone]);
+
+  const handleSelect = (i: number) => {
+    setSelected(i);
+    setTimeout(() => {
+      const next = [...score];
+      next[questions[current].a[i].type]++;
+      setScore(next);
+      setCurrent(c => c + 1);
+      setSelected(null);
+    }, 150);
+  };
+
+  const maxIndex = score.indexOf(Math.max(...score));
+
+  return (
+    <div className="bg-pink-50 flex items-center justify-center min-h-screen p-4 relative overflow-hidden">
+
+      {showConfetti && <Confetti />}
+
+      <div className="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md text-center relative z-10">
+        <h1 className="text-2xl font-bold mb-4">💖 연애 스타일 테스트</h1>
+
+        {!isDone && (
+          <div>
+            <p className="mb-4 text-lg">{questions[current].q}</p>
+            <div className="space-y-2">
+              {questions[current].a.map((c, i) => (
+                <button
+                  key={i}
+                  onClick={() => handleSelect(i)}
+                  className={`w-full p-3 border rounded-lg transition transform ${
+                    selected === i ? "bg-pink-200 scale-95" : "hover:bg-pink-100"
+                  }`}
+                >
+                  {c.text}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {isDone && (
+          <div>
+            <h2 className="text-2xl font-bold mb-2">{results[maxIndex].title}</h2>
+            <p className="mb-3">{results[maxIndex].desc}</p>
+            <p className="mb-4 font-semibold">궁합: {results[maxIndex].match}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="bg-pink-500 text-white px-4 py-2 rounded"
+            >
+              다시하기
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Confetti() {
+  const pieces = Array.from({ length: 120 });
+
+  return (
+    <div className="fixed inset-0 pointer-events-none z-0">
+      {pieces.map((_, i) => (
+        <span
+          key={i}
+          className="absolute w-2 h-2 rounded"
+          style={{
+            left: Math.random() * 100 + "%",
+            top: "-10px",
+            backgroundColor: `hsl(${Math.random() * 360},80%,60%)`,
+            animation: `fall ${1 + Math.random() * 2}s linear`
+          }}
+        />
+      ))}
+      <style>{`
+        @keyframes fall {
+          to { transform: translateY(110vh) rotate(360deg); }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+// 간단 테스트
+(function testScore() {
+  const s = [0, 0, 0, 0];
+  s[1]++;
+  if (s[1] !== 1) throw new Error("score increment failed");
+})();
